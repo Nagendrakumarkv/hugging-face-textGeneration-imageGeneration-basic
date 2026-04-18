@@ -1,0 +1,201 @@
+✅ Here's a clean, well-organized Documentation for everything you've learned about Hugging Face Inference API.
+
+Hugging Face Inference API - Learning Documentation
+Author: Nagendra
+Date: April 18, 2026
+Purpose: Practical guide to using Hugging Face API with FastAPI for Text Generation and Image Generation.
+
+1. Introduction
+Hugging Face Inference API allows you to use thousands of powerful AI models (LLMs, Image Generation, etc.) without managing GPUs.
+We explored:
+
+Text/Chat Completion (Llama 3.3)
+Image Generation (FLUX.1-schnell)
+Integration with FastAPI
+
+
+2. Setup & Installation
+Create Project Structure
+texthf-project/
+├── venv/                  # Virtual Environment
+├── app.py
+├── requirements.txt
+├── .env                   # (For API Token)
+└── generated_images/      # (Optional)
+requirements.txt
+txtfastapi
+uvicorn
+huggingface_hub
+pillow
+python-dotenv
+Install Packages
+Bash# 1. Create virtual environment
+python -m venv venv
+
+# 2. Activate it
+# Windows: venv\Scripts\activate
+# macOS/Linux: source venv/bin/activate
+
+# 3. Install
+pip install -r requirements.txt
+
+3. Hugging Face Access Token
+
+Go to huggingface.co/settings/tokens
+Create new Fine-grained token
+Only enable this permission:
+✅ Make calls to Inference Providers
+
+Copy the token (starts with hf_)
+
+
+4. Environment Setup (.env)
+Create .env file:
+envHF_TOKEN=hf_your_actual_long_token_here
+
+5. Complete app.py (Final Code)
+Pythonfrom fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from huggingface_hub import InferenceClient
+from pydantic import BaseModel
+import os
+from PIL import Image
+from dotenv import load_dotenv
+
+load_dotenv()
+
+app = FastAPI(title="Hugging Face AI API Demo")
+
+# Initialize Client
+hf_token = os.getenv("HF_TOKEN")
+if not hf_token:
+    raise Exception("HF_TOKEN is missing in .env file")
+
+client = InferenceClient(token=hf_token)
+
+# ====================== MODELS ======================
+
+class ChatRequest(BaseModel):
+    message: str
+
+class ImageRequest(BaseModel):
+    prompt: str
+    width: int = 1024
+    height: int = 1024
+    steps: int = 4
+
+# ====================== ROUTES ======================
+
+@app.get("/")
+async def root():
+    return {"message": "Hugging Face API Demo is running 🚀"}
+
+@app.post("/chat")
+async def chat(request: ChatRequest):
+    """Chat with Llama 3.3 70B"""
+    response = client.chat_completion(
+        model="meta-llama/Llama-3.3-70B-Instruct",
+        messages=[{"role": "user", "content": request.message}],
+        max_tokens=500,
+        temperature=0.7
+    )
+    return {"reply": response.choices[0].message.content}
+
+@app.post("/generate-image")
+async def generate_image(request: ImageRequest):
+    """Generate image using FLUX.1-schnell"""
+    try:
+        image = client.text_to_image(
+            model="black-forest-labs/FLUX.1-schnell",
+            prompt=request.prompt,
+            width=request.width,
+            height=request.height,
+            num_inference_steps=request.steps,
+            guidance_scale=0.0
+        )
+        
+        # Save image
+        image_path = f"generated_image_{hash(request.prompt[:50])}.png"
+        image.save(image_path)
+        
+        return FileResponse(image_path, media_type="image/png", filename="flux_image.png")
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+6. How to Run
+Bashuvicorn app:app --reload
+Open browser: http://127.0.0.1:8000/docs
+
+7. Test Examples
+Chat Example:
+JSON{
+  "message": "Explain Next.js in simple terms"
+}
+Image Generation Example:
+JSON{
+  "prompt": "A futuristic Indian temple on a mountain during golden hour, cinematic, highly detailed",
+  "width": 1024,
+  "height": 1024,
+  "steps": 4
+}
+
+8. Best Practices
+
+Always keep token in .env file (never hardcode)
+Use python-dotenv to load environment variables
+Create separate folders for generated images
+Add error handling in production
+Monitor usage (Free tier has limits)
+
+
+9. Common Issues & Solutions
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ErrorSolutionapi_key missingCheck .env file and load_dotenv()Permission errorEnable "Make calls to Inference Providers"Slow responseUse FLUX.1-schnell (fast model)Rate limitUpgrade to HF Pro or use Inference Endpoints
+
+Next Steps to Learn
+
+Add image saving with timestamp
+Return Base64 image instead of file
+Add authentication to API
+Integrate with your Angular / Next.js frontend
+Try Embeddings + Vector Search (RAG)
+
+
+Congratulations! 🎉
+You now have a working AI backend that can:
+
+Generate text/chat
+Generate high-quality images using FLUX
+
+Would you like me to:
+
+Convert this documentation into a Markdown file format?
+Add frontend (Next.js/React) integration section?
+Create a more advanced version (with history, multiple models, etc.)?
+
+Just tell me how you'd like to proceed!
